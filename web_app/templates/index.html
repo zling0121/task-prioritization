@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Purple Task Prioritizer</title>
+
+  <style>
+    :root{
+      --bg: #f1e6fb;
+      --ink: #2d2036;
+      --muted: rgba(45,32,54,0.65);
+
+      --frame: #b18bd0;
+      --frame2:#d6c1ea;
+
+      --paper: #fbf8ff;
+      --paper2:#fffdf7;
+
+      --line: rgba(45,32,54,0.10);
+      --line2: rgba(45,32,54,0.14);
+    }
+
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family: ui-rounded, system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+      color: var(--ink);
+      background:
+        radial-gradient(800px 500px at 20% 10%, rgba(177,139,208,0.30), transparent 60%),
+        radial-gradient(800px 500px at 80% 20%, rgba(214,193,234,0.35), transparent 55%),
+        var(--bg);
+    }
+
+    .shell{
+      width: min(1200px, calc(100% - 30px));
+      margin: 18px auto;
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .window{
+      border-radius: 28px;
+      border: 6px solid var(--frame);
+      background: rgba(255,255,255,0.25);
+      overflow:hidden;
+      box-shadow: 0 22px 70px rgba(45,32,54,0.22);
+    }
+
+    .topbar{
+      display:flex;
+      justify-content: space-between;
+      align-items:center;
+      gap: 10px;
+      padding: 14px 16px;
+      background: linear-gradient(180deg, rgba(214,193,234,0.75), rgba(214,193,234,0.35));
+      border-bottom: 2px solid rgba(45,32,54,0.14);
+    }
+
+    .title{
+      font-weight: 1000;
+      letter-spacing: 0.5px;
+      font-size: 18px;
+    }
+
+    .tabs{
+      display:flex; gap: 8px; flex-wrap: wrap;
+    }
+
+    .tabbtn{
+      border-radius: 999px;
+      border: 1px solid var(--line2);
+      background: rgba(255,255,255,0.65);
+      padding: 8px 12px;
+      cursor:pointer;
+      font-weight: 900;
+      color: var(--ink);
+    }
+
+    .tabbtn.active{
+      outline: 2px dashed rgba(177,139,208,0.9);
+      outline-offset: 2px;
+    }
+
+    .page{ padding: 16px; }
+    .h1{ font-size: 26px; font-weight: 1000; letter-spacing: 1px; }
+    .muted{ color: var(--muted); }
+    .tiny{ font-size: 12px; }
+
+    .grid2{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      align-items:start;
+    }
+    @media (max-width: 980px){ .grid2{ grid-template-columns: 1fr; } }
+
+    .box{
+      border: 2px solid rgba(45,32,54,0.18);
+      background: rgba(255,255,255,0.55);
+      border-radius: 18px;
+      padding: 12px;
+    }
+
+    .boxhead{
+      display:flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+      gap: 10px;
+    }
+    .boxtitle{ font-weight: 1000; letter-spacing: 0.6px; }
+
+    .paper{
+      width: 100%;
+      border-radius: 14px;
+      border: 1px solid rgba(45,32,54,0.15);
+      background:
+        linear-gradient(to bottom, rgba(45,32,54,0.06) 1px, transparent 1px) 0 0 / 100% 26px,
+        var(--paper);
+      padding: 10px 12px;
+      outline: none;
+      color: var(--ink);
+      resize: vertical;
+    }
+
+    .row{ display:flex; gap: 10px; flex-wrap: wrap; }
+    input, select, textarea { font: inherit; }
+    input.paper, select.paper { height: 42px; resize: none; }
+    button{
+      border-radius: 12px;
+      border: 1px solid var(--line2);
+      background: rgba(255,255,255,0.75);
+      padding: 10px 12px;
+      cursor:pointer;
+      font-weight: 900;
+      color: var(--ink);
+    }
+    button:hover{ filter: brightness(0.98); }
+
+    .pill{
+      display:inline-block;
+      padding: 4px 10px;
+      border:1px solid var(--line2);
+      border-radius: 999px;
+      background: rgba(255,255,255,0.55);
+      font-weight: 900;
+    }
+
+    /* Tasks list */
+    .task{
+      display:flex;
+      justify-content: space-between;
+      align-items:flex-start;
+      gap: 12px;
+      padding: 10px 0;
+      border-top: 1px dashed rgba(45,32,54,0.18);
+    }
+    .task:first-of-type{ border-top:none; }
+    .actions{ display:flex; gap: 8px; flex-wrap: wrap; justify-content:flex-end; }
+    .tasktitle{ font-weight: 1000; }
+
+    /* Calendar */
+    .cal-head{
+      display:flex; justify-content: space-between; align-items:center; gap: 10px; flex-wrap: wrap;
+    }
+    .cal-nav{ display:flex; gap: 8px; }
+    .cal-title{ font-weight: 1000; letter-spacing: 0.6px; }
+
+    .cal-dow{
+      margin-top: 10px;
+      display:grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align:center;
+      font-weight: 1000;
+      color: rgba(45,32,54,0.75);
+    }
+    .cal-grid{
+      margin-top: 6px;
+      display:grid;
+      grid-template-columns: repeat(7, 1fr);
+      border-radius: 16px;
+      overflow:hidden;
+      border: 1px solid rgba(45,32,54,0.14);
+      background: rgba(255,255,255,0.35);
+    }
+    .cal-cell{
+      min-height: 78px;
+      padding: 8px;
+      border-right: 1px solid rgba(45,32,54,0.08);
+      border-bottom: 1px solid rgba(45,32,54,0.08);
+      cursor:pointer;
+      position: relative;
+    }
+    .cal-cell:nth-child(7n){ border-right:none; }
+    .cal-cell.dim{ opacity: 0.35; cursor: default; }
+    .cal-num{ font-weight: 1000; font-size: 12px; }
+    .cal-cell.selected{ background: rgba(214,193,234,0.50); }
+    .dots{ display:flex; gap: 6px; flex-wrap:wrap; margin-top: 8px; }
+    .dot{
+      width: 8px; height: 8px;
+      border-radius: 999px;
+      background: rgba(177,139,208,0.85);
+      box-shadow: 0 0 0 3px rgba(177,139,208,0.15);
+    }
+    .eventlist{
+      margin-top: 10px;
+      display:flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .eventitem{
+      border: 1px solid rgba(45,32,54,0.14);
+      background: rgba(255,255,255,0.55);
+      border-radius: 14px;
+      padding: 10px;
+      display:flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items:flex-start;
+    }
+    .eventmeta{ color: var(--muted); font-size: 12px; margin-top: 4px; }
+  </style>
+</head>
+
+<body>
+  <div class="shell">
+    <div class="window">
+      <div class="topbar">
+        <div class="title">Purple Productivity Hub</div>
+        <div class="tabs">
+          <button class="tabbtn active" data-tab="tasks">Tasks</button>
+          <button class="tabbtn" data-tab="calendar">Calendar</button>
+          <button class="tabbtn" data-tab="notes">Notes</button>
+        </div>
+      </div>
+
+      <div class="page" id="tab-tasks">
+        <div class="h1">Task Prioritization</div>
+        <div class="muted">Ranked by a Python priority queue using an urgency + deadline score.</div>
+
+        {% with messages = get_flashed_messages() %}
+          {% if messages %}
+            <div class="box" style="border-color: rgba(177,139,208,0.9); margin-top: 12px;">
+              {% for m in messages %}
+                <div>{{ m }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        <div class="grid2" style="margin-top: 12px;">
+          <div class="box">
+            <div class="boxhead">
+              <div class="boxtitle">Add a Task</div>
+              <div class="tiny muted">SQL-backed</div>
+            </div>
+
+            <form method="POST" action="/add">
+              <div class="row">
+                <input class="paper" name="title" placeholder="Task title" style="flex:1; min-width:220px;" />
+                <select class="paper" name="urgency">
+                  <option value="5">Urgency 5</option>
+                  <option value="4">Urgency 4</option>
+                  <option value="3" selected>Urgency 3</option>
+                  <option value="2">Urgency 2</option>
+                  <option value="1">Urgency 1</option>
+                </select>
+                <input class="paper" type="date" name="deadline" required />
+                <button type="submit">Add</button>
+              </div>
+            </form>
+
+            <div class="row" style="margin-top: 10px;">
+              <span class="pill">Active: {{ total }}</span>
+              <span class="pill">Overdue: {{ overdue }}</span>
+              <span class="pill">Due ≤ 3 days: {{ due_soon }}</span>
+            </div>
+          </div>
+
+          <div class="box">
+            <div class="boxhead">
+              <div class="boxtitle">Prioritized List</div>
+              <div class="tiny muted">Highest score first</div>
+            </div>
+
+            {% if tasks|length == 0 %}
+              <div class="muted">No active tasks yet.</div>
+            {% else %}
+              {% for t in tasks %}
+                <div class="task">
+                  <div>
+                    <div class="tasktitle">{{ loop.index }}. {{ t.title }}</div>
+                    <div class="tiny muted">
+                      score <b>{{ t.score }}</b> · urgency <b>{{ t.urgency }}</b> · deadline <b>{{ t.deadline }}</b>
+                    </div>
+                  </div>
+                  <div class="actions">
+                    <form method="POST" action="/complete/{{ t.id }}">
+                      <button type="submit">Complete</button>
+                    </form>
+                    <form method="POST" action="/delete/{{ t.id }}">
+                      <button type="submit">Delete</button>
+                    </form>
+                  </div>
+                </div>
+              {% endfor %}
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="page" id="tab-calendar" hidden>
+        <div class="h1">Calendar</div>
+        <div class="muted">Events are stored in SQL and rendered in a month view.</div>
+
+        <div class="grid2" style="margin-top: 12px;">
+          <div class="box">
+            <div class="boxhead">
+              <div class="boxtitle">Add an Event</div>
+              <div class="tiny muted">SQL-backed</div>
+            </div>
+
+            <form method="POST" action="/add_event">
+              <div class="row">
+                <input class="paper" name="event_title" placeholder="Event title" style="flex:1; min-width:220px;" />
+                <input class="paper" type="date" name="event_date" required />
+                <input class="paper" type="time" name="event_time" />
+              </div>
+              <div style="margin-top: 10px;">
+                <textarea class="paper" name="event_notes" placeholder="Event notes (optional)"></textarea>
+              </div>
+              <div style="margin-top: 10px;">
+                <button type="submit">Add Event</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="box">
+            <div class="cal-head">
+              <div>
+                <div class="cal-title" id="calTitle">Month YYYY</div>
+                <label class="tiny muted" style="display:inline-flex; gap:8px; align-items:center; margin-top:6px;">
+                  <input type="checkbox" id="toggleTaskDeadlines" checked />
+                  Show task deadlines on calendar
+                </label>
+              </div>
+
+              <div class="cal-nav">
+                <button type="button" id="prevMonth">←</button>
+                <button type="button" id="todayBtn">Today</button>
+                <button type="button" id="nextMonth">→</button>
+              </div>
+            </div>
+
+
+            <div class="cal-dow">
+              <div>M</div><div>T</div><div>W</div><div>T</div><div>F</div><div>S</div><div>S</div>
+            </div>
+
+            <div class="cal-grid" id="calGrid"></div>
+
+            <div class="eventlist" id="dayEvents"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="page" id="tab-notes" hidden>
+        <div class="h1">Notes</div>
+        <div class="muted">A simple notes space stored in SQL.</div>
+
+        <div class="box" style="margin-top: 12px;">
+          <div class="boxhead">
+            <div class="boxtitle">Your Notes</div>
+            <div class="tiny muted">Saved to database</div>
+          </div>
+
+          <form method="POST" action="/save_notes">
+            <textarea class="paper" name="notes_content" style="min-height: 320px;"
+              placeholder="Write anything...">{{ notes_content }}</textarea>
+            <div style="margin-top: 10px;">
+              <button type="submit">Save Notes</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // --- Tabs ---
+    const tabBtns = document.querySelectorAll(".tabbtn");
+    const tabs = {
+      tasks: document.getElementById("tab-tasks"),
+      calendar: document.getElementById("tab-calendar"),
+      notes: document.getElementById("tab-notes"),
+    };
+
+    function showTab(name){
+      Object.entries(tabs).forEach(([k, el]) => el.hidden = (k !== name));
+      tabBtns.forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+    }
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener("click", () => showTab(btn.dataset.tab));
+    });
+
+    // --- Calendar ---
+    const EVENTS = {{ events_json | safe }};
+    const TASKS = {{ tasks_json | safe }};
+    const calTitle = document.getElementById("calTitle");
+    const calGrid = document.getElementById("calGrid");
+    const dayEvents = document.getElementById("dayEvents");
+
+    function pad2(n){ return String(n).padStart(2, "0"); }
+    function isoDate(y,m,d){ return `${y}-${pad2(m)}-${pad2(d)}`; }
+
+    // Group events by date
+    // We keep base events separate and merge task deadlines only when toggled.
+    const baseEventsByDate = {};
+    for(const e of EVENTS){
+      if(!baseEventsByDate[e.date]) baseEventsByDate[e.date] = [];
+      baseEventsByDate[e.date].push({
+        kind: "event",
+        id: e.id,
+        title: e.title,
+        date: e.date,
+        time: e.time || "",
+        notes: e.notes || ""
+      });
+    }
+    for(const k in baseEventsByDate){
+      baseEventsByDate[k].sort((a,b) => (a.time || "").localeCompare(b.time || "") || (a.id - b.id));
+    }
+
+    function buildMergedEventsByDate(showTaskDeadlines){
+      // Start with a shallow copy of base events
+      const merged = {};
+      for(const k in baseEventsByDate){
+        merged[k] = baseEventsByDate[k].slice();
+      }
+
+      if(showTaskDeadlines){
+        for(const t of TASKS){
+          const ds = t.deadline;
+          if(!merged[ds]) merged[ds] = [];
+
+          // Put task-deadlines at the top of that day (time = "00:00" for sorting)
+          merged[ds].push({
+            kind: "task",
+            id: t.id,
+            title: `TASK DUE: ${t.title}`,
+            date: ds,
+            time: "00:00",
+            notes: `Urgency ${t.urgency} · Score ${t.score}`
+          });
+        }
+      }
+
+      // Sort each day: time then kind (tasks first) then id
+      for(const k in merged){
+        merged[k].sort((a,b) => {
+          const ta = a.time || "";
+          const tb = b.time || "";
+          const byTime = ta.localeCompare(tb);
+          if(byTime !== 0) return byTime;
+
+          // Tasks before normal events if time ties
+          const ka = (a.kind === "task") ? 0 : 1;
+          const kb = (b.kind === "task") ? 0 : 1;
+          if(ka !== kb) return ka - kb;
+
+          return (a.id - b.id);
+        });
+      }
+
+      return merged;
+    }
+
+
+    const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+    let view = (() => {
+      const now = new Date();
+      return { y: now.getFullYear(), m: now.getMonth()+1, selected: isoDate(now.getFullYear(), now.getMonth()+1, now.getDate()) };
+    })();
+
+    function mondayIndex(jsDay){
+      // JS: 0=Sun..6=Sat -> Monday=0
+      return (jsDay + 6) % 7;
+    }
+
+    const toggle = document.getElementById("toggleTaskDeadlines");
+
+    // persist toggle preference
+    const savedToggle = localStorage.getItem("showTaskDeadlines");
+    toggle.checked = (savedToggle === null) ? true : (savedToggle === "true");
+
+    let mergedEventsByDate = buildMergedEventsByDate(toggle.checked);
+
+    toggle.addEventListener("change", () => {
+      localStorage.setItem("showTaskDeadlines", String(toggle.checked));
+      mergedEventsByDate = buildMergedEventsByDate(toggle.checked);
+      renderCalendar();
+    });
+
+    function renderDayEvents(ds){
+      const list = mergedEventsByDate[ds] || [];
+      if(list.length === 0){
+        dayEvents.innerHTML = `<div class="muted">No events on <b>${ds}</b>.</div>`;
+        return;
+      }
+
+      let html = `<div class="muted">Events on <b>${ds}</b>:</div>`;
+      for(const e of list){
+        const time = e.time ? `<b>${e.time}</b> · ` : "";
+        const notes = e.notes ? `<div class="eventmeta">${e.notes}</div>` : "";
+
+        // Only SQL events can be deleted here. Task-deadlines are derived from tasks.
+        const rightAction = (e.kind === "event")
+          ? `<form method="POST" action="/delete_event/${e.id}">
+              <button type="submit">Delete</button>
+            </form>`
+          : `<span class="pill">From Tasks</span>`;
+
+        html += `
+          <div class="eventitem">
+            <div>
+              <div>${time}${e.title}</div>
+              ${notes}
+            </div>
+            ${rightAction}
+          </div>
+        `;
+      }
+      dayEvents.innerHTML = html;
+    }
+
+    function renderCalendar(){
+      calTitle.textContent = `${monthNames[view.m-1]} ${view.y}`;
+      calGrid.innerHTML = "";
+
+      const first = new Date(view.y, view.m-1, 1);
+      const last = new Date(view.y, view.m, 0);
+      const daysInMonth = last.getDate();
+
+      const start = mondayIndex(first.getDay()); // 0..6
+      const totalCells = Math.ceil((start + daysInMonth) / 7) * 7;
+
+      const today = new Date();
+      const todayIso = isoDate(today.getFullYear(), today.getMonth()+1, today.getDate());
+
+      for(let cell=0; cell<totalCells; cell++){
+        const dayNum = cell - start + 1;
+        const inMonth = (dayNum >= 1 && dayNum <= daysInMonth);
+
+        const div = document.createElement("div");
+        div.className = "cal-cell" + (inMonth ? "" : " dim");
+
+        if(inMonth){
+          const ds = isoDate(view.y, view.m, dayNum);
+
+          div.innerHTML = `
+            <div class="cal-num">${dayNum}</div>
+            <div class="dots" id="dots-${ds.replaceAll('-','')}"></div>
+          `;
+
+          // dots
+          const evs = mergedEventsByDate[ds] || [];
+          const dotsEl = div.querySelector(".dots");
+          for(let i=0; i<Math.min(3, evs.length); i++){
+            const d = document.createElement("div");
+            d.className = "dot";
+            dotsEl.appendChild(d);
+          }
+
+          if(ds === view.selected) div.classList.add("selected");
+
+          div.addEventListener("click", () => {
+            view.selected = ds;
+            renderCalendar();
+            renderDayEvents(ds);
+          });
+        }else{
+          div.innerHTML = `<div class="cal-num"> </div>`;
+        }
+
+        calGrid.appendChild(div);
+      }
+
+      // Ensure selected day is in this month; if not, pick the 1st
+      if(view.selected.slice(0,7) !== isoDate(view.y, view.m, 1).slice(0,7)){
+        view.selected = isoDate(view.y, view.m, 1);
+      }
+      renderDayEvents(view.selected);
+    }
+
+    document.getElementById("prevMonth").addEventListener("click", () => {
+      view.m--;
+      if(view.m === 0){ view.m = 12; view.y--; }
+      view.selected = isoDate(view.y, view.m, 1);
+      renderCalendar();
+    });
+
+    document.getElementById("nextMonth").addEventListener("click", () => {
+      view.m++;
+      if(view.m === 13){ view.m = 1; view.y++; }
+      view.selected = isoDate(view.y, view.m, 1);
+      renderCalendar();
+    });
+
+    document.getElementById("todayBtn").addEventListener("click", () => {
+      const now = new Date();
+      view.y = now.getFullYear();
+      view.m = now.getMonth()+1;
+      view.selected = isoDate(view.y, view.m, now.getDate());
+      renderCalendar();
+    });
+
+    renderCalendar();
+  </script>
+</body>
+</html>
